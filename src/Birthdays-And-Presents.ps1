@@ -979,7 +979,6 @@ STYLES
             <Ellipse x:Name="EdPicture"/>
           </Grid>
           <StackPanel VerticalAlignment="Center">
-            <TextBlock x:Name="EdPicNote" Foreground="{Soft}" FontSize="12" Margin="0,0,0,6" TextWrapping="Wrap"/>
             <WrapPanel>
               <Button x:Name="BtnPicture" Content="Choose picture..." Style="{StaticResource Small}" Margin="0,0,6,0" ToolTip="A photo or any picture: the middle of it is used, in a circle"/>
               <Button x:Name="BtnNoPicture" Content="Clear picture" Style="{StaticResource Small}" Margin="0" ToolTip="Take the picture off and show their initials"/>
@@ -1039,7 +1038,7 @@ function Show-EditPerson {
     $w = New-XamlWindow $script:PersonXaml $script:Window
     $w.Title = if ($Person) { "Change: $($Person.Name)" } else { 'Add a person' }
     $f = @{}
-    foreach ($n in 'EdName', 'BtnGroup', 'EdGroup', 'EdDay', 'EdMonth', 'EdYear', 'EdForRow', 'EdForBoth', 'EdForBirthday', 'EdForChristmas', 'EdCardOnly', 'EdGetCard', 'EdBudget', 'EdLikes', 'EdNotes', 'EdMessage', 'BtnSave', 'BtnCancel', 'EdInitials', 'EdPicture', 'EdPicNote', 'BtnPicture', 'BtnNoPicture') { $f[$n] = $w.FindName($n) }
+    foreach ($n in 'EdName', 'BtnGroup', 'EdGroup', 'EdDay', 'EdMonth', 'EdYear', 'EdForRow', 'EdForBoth', 'EdForBirthday', 'EdForChristmas', 'EdCardOnly', 'EdGetCard', 'EdBudget', 'EdLikes', 'EdNotes', 'EdMessage', 'BtnSave', 'BtnCancel', 'EdInitials', 'EdPicture', 'BtnPicture', 'BtnNoPicture') { $f[$n] = $w.FindName($n) }
     $src = if ($Person) { $Person } else { ConvertTo-Person ([pscustomobject]@{ Name = '' }) }
     $f.EdName.Text = $src.Name; $f.EdGroup.Text = $src.Group
     Set-DayMonthBox $f.EdDay $f.EdMonth $src.Day $src.Month
@@ -1058,7 +1057,6 @@ function Show-EditPerson {
     $showPic = {
         $f.EdInitials.Text = Get-Initials $f.EdName.Text
         $f.EdPicture.Fill = Get-PictureBrush $state.Picture
-        $f.EdPicNote.Text = if ($state.Picture) { 'Their picture' } else { 'Initials show until you choose a picture' }
         $f.BtnNoPicture.Visibility = if ($state.Picture) { 'Visible' } else { 'Collapsed' }
     }
     & $showPic
