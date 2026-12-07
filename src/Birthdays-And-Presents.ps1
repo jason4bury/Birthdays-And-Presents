@@ -144,7 +144,7 @@ function Test-DarkLook {
     }
 }
 $script:Dark = Test-DarkLook
-$script:AccentColour = '#B0305E'   # Raspberry
+$script:AccentColour = '#C8553D'   # Coral
 if ($env:BAP_PREVIEW_ACCENT -match '^#[0-9A-Fa-f]{6}$') { $script:AccentColour = $env:BAP_PREVIEW_ACCENT }
 function Get-Mix([string]$A, [string]$B, [double]$Part) {
     <# Colour A mixed with colour B: Part 0 is all B, 1 is all A. #>
