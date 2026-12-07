@@ -15,6 +15,7 @@ Birthdays and Presents is a PowerShell/WPF tool that remembers everyone's birthd
 - **Pictures or initials**: each person shows their initials in a circle, or a photo (or any picture) you choose for them, cut to a square from the middle.
 - **Birthday countdowns**: everyone's next birthday, how many days to go and how old they'll be (when you know the year they were born). A 29 February birthday falls on 28 February in other years.
 - **Warnings in the app**: a banner lists the birthdays inside their warning time (14 days to start with) and says when there's no present yet, plus Christmas (30 days before) and any thank-yous still to send.
+- **Soon badge**: a row gets a warning badge when that person's birthday or Christmas is two weeks or less away (the same warning time as the banner).
 - **Cards too**: tick **Get a card** (or **Just a card**) and the warnings say when there's no card yet, until you press **Card got** for that birthday or Christmas.
 - **Present ideas**: jot down an idea for anyone at any time, with a rough price, where to get it (a shop or a web link) and whether it's for the birthday or Christmas. **Got it** turns an idea into a present.
 - **Presents year by year**: what you gave each person (and what they gave you, with a thank-you tick), for which occasion and year, what it cost and where it came from.

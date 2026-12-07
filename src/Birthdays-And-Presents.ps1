@@ -617,7 +617,7 @@ Add person (or Ctrl+N) opens a form: the name, a group (such as Family, Friends 
 Likes and sizes is for anything that helps choose: clothes and shoe sizes, favourite authors or colours, things they've said they'd like.
 
 THE LIST
-Coming up shows the birthdays in the next 60 days, the soonest first. Everyone shows everybody A to Z, and By month shows the year's birthdays from January to December. The Christmas tab lists everyone who gets a Christmas present this year, with what you've got them so far. Group shows one group only. Find shows only the people with all the words you type (name, group, likes, notes, ideas and presents); Clear empties it.
+Coming up shows the birthdays in the next 60 days, the soonest first. A row gets a warning badge (Birthday soon, Christmas soon, or today) when it's inside the warning time, two weeks to start with; hover over it for the days. Everyone shows everybody A to Z, and By month shows the year's birthdays from January to December. The Christmas tab lists everyone who gets a Christmas present this year, with what you've got them so far. Group shows one group only. Find shows only the people with all the words you type (name, group, likes, notes, ideas and presents); Clear empties it.
 Orange means it's inside its warning time (14 days to start with; 30 days for Christmas). The banner at the top lists what's close, and says when there's no present for it yet.
 
 PRESENT IDEAS
@@ -1559,6 +1559,12 @@ STYLES
           <TextBlock Text="{Binding DueText}" Foreground="{Binding DueBrush}" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0"/>
           <TextBlock Text="{Binding XmasText}" Foreground="{Binding XmasBrush}" Visibility="{Binding XmasShow}" HorizontalAlignment="Right" FontSize="12" Margin="0,2,0,0"/>
         </StackPanel>
+        <Border DockPanel.Dock="Right" Visibility="{Binding SoonShow}" ToolTip="{Binding SoonTip}" VerticalAlignment="Center" CornerRadius="11" BorderThickness="1.5" BorderBrush="{Binding SoonBrush}" Padding="8,2,10,3" Margin="10,0,0,0">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{Binding SoonBrush}" VerticalAlignment="Center" Margin="0,1,6,0"/>
+            <TextBlock Text="{Binding SoonText}" Foreground="{Binding SoonBrush}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Border>
         <StackPanel VerticalAlignment="Center">
           <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
           <TextBlock Text="{Binding Info}" Foreground="{Soft}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
@@ -1776,6 +1782,7 @@ function New-Row($Person) {
         WhenText = 'No birthday yet'; DueText = ''; DueBrush = Get-Brush 'Soft'; Sort = [datetime]::MaxValue; Soon = $false
         MonthSort = if ($Person.Month) { $Person.Month * 100 + $Person.Day } else { 9999 }
         XmasText = ''; XmasBrush = Get-Brush 'Soft'; XmasShow = 'Collapsed'
+        SoonShow = 'Collapsed'; SoonText = ''; SoonTip = ''; SoonBrush = Get-Brush 'Warn'
     }
     if ($next) {
         $d = Get-DueInfo $next
@@ -1784,6 +1791,14 @@ function New-Row($Person) {
         $row.Soon = $d.Days -le [Math]::Max(60, (Get-WarnDays $next))
         $still = Get-StillToGet $next
         if ($d.Due -and $still) { $row.DueText += "  ·  no $still yet" }
+    }
+    # A warning badge when their birthday or Christmas is inside the warning time (two weeks to start with).
+    $near = @(Get-PersonEvent $Person | Where-Object { [int]($_.When.Date - (Get-Today)).TotalDays -le (Get-SettingDays 'WarnDays' 14) })
+    if ($near.Count) {
+        $row.SoonShow = 'Visible'
+        $row.SoonText = (@($near | ForEach-Object { $_.Kind }) -join ' and ') + ' soon'
+        $row.SoonTip = (@($near | ForEach-Object { "$(Get-EventTitle $_): $((Get-DueInfo $_).Text.ToLowerInvariant())" }) -join "`n")
+        if (@($near | Where-Object { $_.When.Date -eq (Get-Today) }).Count) { $row.SoonText = "$(@($near | Where-Object { $_.When.Date -eq (Get-Today) })[0].Kind) today"; $row.SoonBrush = Get-Brush 'Accent' }
     }
     # Christmas as a line of its own (the Christmas tab shows it already).
     $xmas = if ($script:Tab -ne 'Christmas') { @(Get-PersonEvent $Person | Where-Object Kind -eq 'Christmas')[0] }
