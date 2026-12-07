@@ -52,7 +52,7 @@ Double-click **Build.cmd** in the repo folder. It reads `build.json`, checks eve
 ## 🚀 Usage
 
 1. Start Birthdays and Presents (the shortcut, the Start menu, or **Birthdays and Presents.cmd**).
-2. Press **Add person** (Ctrl+N): the name, a group, the day and month of the birthday and, if you know it, the year they were born. Tick **Christmas present** for the people you buy for at Christmas.
+2. Press **Add person** (Ctrl+N): the name, a group, the day and month of the birthday and, if you know it, the year they were born. Under **Presents for**, choose whether you buy them a present for their **Birthday**, at **Christmas** or **Both**.
 3. Pick someone to see their countdown. **Add idea...** whenever something comes to mind, and **Add present...** (or **Got it...** on an idea) once it's bought.
 4. Keep an eye on the banner at the top: it lists what's coming up and who still needs a present.
 5. **Spending...** shows the year's totals, **Export...** saves a spreadsheet or a calendar file, and **Backup...** now and then keeps a copy of everything.
