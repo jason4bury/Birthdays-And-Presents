@@ -613,7 +613,7 @@ WHAT IT DOES
 Birthdays and Presents keeps everyone's birthday in one place, counts down the days and warns you in time to get a present. Each person has a list of present ideas, so a good idea in June isn't forgotten by December, and a record of what you gave them (and what they gave you) year by year, so you never give the same thing twice.
 
 ADDING PEOPLE
-Add person (or Ctrl+N) opens a form: the name, a group (such as Family, Friends or Work; the arrow lists the ones you've used), the birthday's day and month and, if you know it, the year they were born, so the app can say how old they'll be. A birthday on 29 February is kept on 28 February in the years that don't have one. Presents for says whether you buy them a present for their birthday, at Christmas or both; tick Get a card if you send them one too, or Just a card for people who only get a card. The warnings then say when there's no card yet, until you press Card got in their details (it's for their next birthday or Christmas, and starts again the year after). Choose picture... puts a photo (or any picture) in their circle, cut to a square from the middle; until you do, and after Use initials, the circle shows their initials. The usual spend is what you'd normally spend on a present for them; presents that cost more are shown in orange.
+Add person (or Ctrl+N) opens a form: the name, a group (such as Family, Friends or Work; the arrow lists the ones you've used), the birthday's day and month and, if you know it, the year they were born, so the app can say how old they'll be. A birthday on 29 February is kept on 28 February in the years that don't have one. Presents for says whether you buy them a present for their birthday, at Christmas or both; tick Get a card if you send them one too, or Just a card for people who only get a card. The warnings then say when there's no card yet, until you press Card got in their details (it's for their next birthday or Christmas, and starts again the year after). Choose picture... puts a photo (or any picture) in their circle, cut to a square from the middle; until you do, and after Clear picture, the circle shows their initials. The usual spend is what you'd normally spend on a present for them; presents that cost more are shown in orange.
 Likes and sizes is for anything that helps choose: clothes and shoe sizes, favourite authors or colours, things they've said they'd like.
 
 THE LIST
@@ -982,7 +982,7 @@ STYLES
             <TextBlock x:Name="EdPicNote" Foreground="{Soft}" FontSize="12" Margin="0,0,0,6" TextWrapping="Wrap"/>
             <WrapPanel>
               <Button x:Name="BtnPicture" Content="Choose picture..." Style="{StaticResource Small}" Margin="0,0,6,0" ToolTip="A photo or any picture: the middle of it is used, in a circle"/>
-              <Button x:Name="BtnNoPicture" Content="Use initials" Style="{StaticResource Small}" Margin="0" ToolTip="Take the picture off and show their initials"/>
+              <Button x:Name="BtnNoPicture" Content="Clear picture" Style="{StaticResource Small}" Margin="0" ToolTip="Take the picture off and show their initials"/>
             </WrapPanel>
           </StackPanel>
         </DockPanel>
