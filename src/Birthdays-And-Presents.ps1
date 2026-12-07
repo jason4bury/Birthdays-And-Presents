@@ -613,7 +613,7 @@ WHAT IT DOES
 Birthdays and Presents keeps everyone's birthday in one place, counts down the days and warns you in time to get a present. Each person has a list of present ideas, so a good idea in June isn't forgotten by December, and a record of what you gave them (and what they gave you) year by year, so you never give the same thing twice.
 
 ADDING PEOPLE
-Add person (or Ctrl+N) opens a form: the name, a group (such as Family, Friends or Work; the arrow lists the ones you've used), the birthday's day and month and, if you know it, the year they were born, so the app can say how old they'll be. A birthday on 29 February is kept on 28 February in the years that don't have one. Presents for says whether you buy them a present for their birthday, at Christmas or both; tick Just a card for people who only get a card. The usual spend is what you'd normally spend on a present for them; presents that cost more are shown in orange.
+Add person (or Ctrl+N) opens a form: the name, a group (such as Family, Friends or Work; the arrow lists the ones you've used), the birthday's day and month and, if you know it, the year they were born, so the app can say how old they'll be. A birthday on 29 February is kept on 28 February in the years that don't have one. Presents for says whether you buy them a present for their birthday, at Christmas or both; tick Just a card for people who only get a card. Choose picture... puts a photo (or any picture) in their circle, cut to a square from the middle; until you do, and after Use initials, the circle shows their initials. The usual spend is what you'd normally spend on a present for them; presents that cost more are shown in orange.
 Likes and sizes is for anything that helps choose: clothes and shoe sizes, favourite authors or colours, things they've said they'd like.
 
 THE LIST
@@ -727,6 +727,7 @@ function ConvertTo-Person($o) {
         Day = Get-Int $o.Day; Month = Get-Int $o.Month; Year = Get-Int $o.Year
         PresentsFor = if ($o.PresentsFor -in 'Both', 'Birthday', 'Christmas') { [string]$o.PresentsFor } elseif ($null -ne $o.Christmas -and -not [bool]$o.Christmas) { 'Birthday' } else { 'Both' }
         CardOnly = [bool]$o.CardOnly
+        Picture = if ("$($o.Picture)" -match '^[\w.-]+\.png$') { [string]$o.Picture } else { '' }
         Budget = if ("$($o.Budget)" -ne '') { [double]$o.Budget } else { '' }
         Likes = [string]$o.Likes; Notes = [string]$o.Notes
         Added = if ($o.Added) { [string]$o.Added } else { (Get-Today).ToString('yyyy-MM-dd') }
@@ -821,6 +822,56 @@ function Get-Initials([string]$Name) {
     return $s.ToUpperInvariant()
 }
 
+# Pictures: each person's picture is a small square PNG in the Pictures folder; no picture shows their initials.
+$script:PicturesDir = Join-Path $script:DataDir 'Pictures'
+$script:PictureCache = @{}
+function Get-PicturePath([string]$Name) { if ($Name) { return (Join-Path $script:PicturesDir $Name) } else { return $null } }
+function Get-PictureBrush([string]$Name) {
+    <# The person's picture as a round-ready brush, or $null (initials show instead). #>
+    $path = Get-PicturePath $Name
+    if (-not $path -or -not (Test-Path -LiteralPath $path)) { return $null }
+    if ($script:PictureCache.ContainsKey($Name)) { return $script:PictureCache[$Name] }
+    try {
+        $ms = New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($path))
+        $bi = New-Object Windows.Media.Imaging.BitmapImage
+        $bi.BeginInit(); $bi.CacheOption = 'OnLoad'; $bi.StreamSource = $ms; $bi.EndInit(); $bi.Freeze()
+        $b = [Windows.Media.ImageBrush]::new($bi)   # ::new, not New-Object: a list binding can't use a wrapped brush
+        $b.Stretch = 'UniformToFill'; $b.Freeze()
+        $script:PictureCache[$Name] = $b
+        return $b
+    } catch { Write-AppLog "Picture $Name can't be read: $($_.Exception.Message)"; return $null }
+}
+function New-PictureFile([string]$Source) {
+    <# Turns any picture (JPG, PNG, BMP, GIF, TIFF) into a 200px square PNG in the Pictures folder: the middle of it, the right way up. Returns the new file's name. #>
+    $ms = New-Object IO.MemoryStream (, [IO.File]::ReadAllBytes($Source))
+    $frame = [Windows.Media.Imaging.BitmapFrame]::Create($ms, [Windows.Media.Imaging.BitmapCreateOptions]::None, [Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
+    [Windows.Media.Imaging.BitmapSource]$img = $frame
+    $turn = 0
+    try { switch ([int]$frame.Metadata.GetQuery('/app1/ifd/{ushort=274}')) { 3 { $turn = 180 } 6 { $turn = 90 } 8 { $turn = 270 } } } catch { $turn = 0 }   # no camera turn noted (PNG, BMP and so on)
+    if ($turn) { $img = New-Object Windows.Media.Imaging.TransformedBitmap $img, (New-Object Windows.Media.RotateTransform $turn) }
+    $side = [Math]::Min($img.PixelWidth, $img.PixelHeight)
+    if ($side -lt 1) { throw 'The picture is empty.' }
+    $img = New-Object Windows.Media.Imaging.CroppedBitmap $img, (New-Object Windows.Int32Rect ([int][Math]::Floor(($img.PixelWidth - $side) / 2)), ([int][Math]::Floor(($img.PixelHeight - $side) / 2)), $side, $side)
+    if ($side -gt 200) { $k = 200.0 / $side; $img = New-Object Windows.Media.Imaging.TransformedBitmap $img, (New-Object Windows.Media.ScaleTransform $k, $k) }
+    $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder
+    $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($img))
+    if (-not (Test-Path -LiteralPath $script:PicturesDir)) { New-Item -ItemType Directory -Path $script:PicturesDir -Force | Out-Null }
+    $name = "$(New-Id).png"
+    $fs = [IO.File]::Create((Get-PicturePath $name))
+    try { $enc.Save($fs) } finally { $fs.Dispose() }
+    return $name
+}
+function Remove-PictureFile([string]$Name) {
+    $path = Get-PicturePath $Name
+    if ($path -and (Test-Path -LiteralPath $path)) { try { Remove-Item -LiteralPath $path -Force } catch { Write-AppLog "Couldn't remove picture $($Name): $($_.Exception.Message)" } }
+    if ($Name) { $script:PictureCache.Remove($Name) }
+}
+function Get-PictureToOpen($Owner) {
+    $dlg = New-Object Microsoft.Win32.OpenFileDialog
+    $dlg.Title = 'Choose a picture'; $dlg.Filter = 'Pictures|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff|All files|*.*'
+    if ($dlg.ShowDialog($Owner)) { return $dlg.FileName } else { return $null }
+}
+
 function Get-KnownGroup {
     $a = @($script:DefaultGroups) + @($script:People | ForEach-Object { $_.Group } | Where-Object { $_ -and "$_".Trim() } | ForEach-Object { "$_".Trim() })
     return @($a | Sort-Object -Unique)
@@ -906,6 +957,20 @@ STYLES
     <Grid>
       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <StackPanel>
+        <DockPanel Margin="0,2,0,0">
+          <Grid DockPanel.Dock="Left" Width="60" Height="60" Margin="0,0,14,0">
+            <Ellipse Fill="{Band}"/>
+            <TextBlock x:Name="EdInitials" FontSize="20" FontWeight="SemiBold" Foreground="{Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Ellipse x:Name="EdPicture"/>
+          </Grid>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="EdPicNote" Foreground="{Soft}" FontSize="12" Margin="0,0,0,6" TextWrapping="Wrap"/>
+            <WrapPanel>
+              <Button x:Name="BtnPicture" Content="Choose picture..." Style="{StaticResource Small}" Margin="0,0,6,0" ToolTip="A photo or any picture: the middle of it is used, in a circle"/>
+              <Button x:Name="BtnNoPicture" Content="Use initials" Style="{StaticResource Small}" Margin="0" ToolTip="Take the picture off and show their initials"/>
+            </WrapPanel>
+          </StackPanel>
+        </DockPanel>
         <TextBlock Text="Name" Style="{StaticResource Label}"/>
         <TextBox x:Name="EdName" Style="{StaticResource ClearBox}" ToolTip="Such as Mum, or Sam Smith"/>
         <TextBlock Text="Group" Style="{StaticResource Label}"/>
@@ -958,7 +1023,7 @@ function Show-EditPerson {
     $w = New-XamlWindow $script:PersonXaml $script:Window
     $w.Title = if ($Person) { "Change: $($Person.Name)" } else { 'Add a person' }
     $f = @{}
-    foreach ($n in 'EdName', 'BtnGroup', 'EdGroup', 'EdDay', 'EdMonth', 'EdYear', 'EdForRow', 'EdForBoth', 'EdForBirthday', 'EdForChristmas', 'EdCardOnly', 'EdBudget', 'EdLikes', 'EdNotes', 'EdMessage', 'BtnSave', 'BtnCancel') { $f[$n] = $w.FindName($n) }
+    foreach ($n in 'EdName', 'BtnGroup', 'EdGroup', 'EdDay', 'EdMonth', 'EdYear', 'EdForRow', 'EdForBoth', 'EdForBirthday', 'EdForChristmas', 'EdCardOnly', 'EdBudget', 'EdLikes', 'EdNotes', 'EdMessage', 'BtnSave', 'BtnCancel', 'EdInitials', 'EdPicture', 'EdPicNote', 'BtnPicture', 'BtnNoPicture') { $f[$n] = $w.FindName($n) }
     $src = if ($Person) { $Person } else { ConvertTo-Person ([pscustomobject]@{ Name = '' }) }
     $f.EdName.Text = $src.Name; $f.EdGroup.Text = $src.Group
     Set-DayMonthBox $f.EdDay $f.EdMonth $src.Day $src.Month
@@ -970,7 +1035,28 @@ function Show-EditPerson {
     $f.EdLikes.Text = $src.Likes; $f.EdNotes.Text = $src.Notes
     $f.BtnGroup.Add_Click({ Show-ValueMenu $f.BtnGroup $f.EdGroup (Get-KnownGroup) 'No groups yet' })
     $f.BtnCancel.Add_Click({ $w.Close() })
-    $state = @{ Saved = $null }
+    $state = @{ Saved = $null; Picture = $src.Picture; New = @() }
+    $showPic = {
+        $f.EdInitials.Text = Get-Initials $f.EdName.Text
+        $f.EdPicture.Fill = Get-PictureBrush $state.Picture
+        $f.EdPicNote.Text = if ($state.Picture) { 'Their picture' } else { 'Initials show until you choose a picture' }
+        $f.BtnNoPicture.Visibility = if ($state.Picture) { 'Visible' } else { 'Collapsed' }
+    }
+    & $showPic
+    $f.EdName.Add_TextChanged({ $f.EdInitials.Text = Get-Initials $f.EdName.Text })
+    $f.BtnPicture.Add_Click({
+            $file = Get-PictureToOpen $w
+            if (-not $file) { return }
+            try { $n = New-PictureFile $file }
+            catch { $f.EdMessage.Text = "That picture can't be opened: $($_.Exception.Message)"; return }
+            $state.New += $n; $state.Picture = $n; $f.EdMessage.Text = ''
+            & $showPic
+        })
+    $f.BtnNoPicture.Add_Click({ $state.Picture = ''; & $showPic })
+    $w.Add_Closed({
+            # Pictures chosen but not kept are tidied away.
+            foreach ($n in $state.New) { if (-not $state.Saved -or $n -ne $state.Saved.Picture) { Remove-PictureFile $n } }
+        })
     $f.BtnSave.Add_Click({
             $name = $f.EdName.Text.Trim()
             if (-not $name) { $f.EdMessage.Text = 'Type their name.'; $f.EdName.Focus() | Out-Null; return }
@@ -984,7 +1070,9 @@ function Show-EditPerson {
             if ($null -eq $budget) { $f.EdMessage.Text = 'The usual spend can''t be read: type it like 30, or leave it empty.'; $f.EdBudget.Focus() | Out-Null; return }
             $twin = @($script:People | Where-Object { $_ -ne $Person -and $_.Name -eq $name })
             if ($twin.Count -and -not (Show-AppMessage "There's already someone called $name on the list. Add another?" 'Add a person' 'Add another' 'Go back' $w)) { return }
-            $t = if ($Person) { $Person } else { ConvertTo-Person ([pscustomobject]@{ Name = $name }) }
+            $t = if ($Person) { $Person } else { $src }
+            if ($t.Picture -and $t.Picture -ne $state.Picture) { Remove-PictureFile $t.Picture }
+            $t.Picture = $state.Picture
             $t.Name = $name; $t.Group = $f.EdGroup.Text.Trim(); $t.Day = $day; $t.Month = $month; $t.Year = $yr.Year
             $t.PresentsFor = if ($f.EdForBirthday.IsChecked) { 'Birthday' } elseif ($f.EdForChristmas.IsChecked) { 'Christmas' } else { 'Both' }; $t.CardOnly = [bool]$f.EdCardOnly.IsChecked
             $t.Budget = $budget; $t.Likes = $f.EdLikes.Text.Trim(); $t.Notes = $f.EdNotes.Text.Trim()
@@ -1385,6 +1473,10 @@ function New-BackupZip([string]$Path) {
     try {
         [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $script:PeoplePath, 'people.json')
         if (Test-Path -LiteralPath $script:SettingsPath) { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $script:SettingsPath, 'settings.json') }
+        foreach ($p in $script:People) {
+            $pic = Get-PicturePath $p.Picture
+            if ($pic -and (Test-Path -LiteralPath $pic)) { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $pic, "Pictures/$($p.Picture)") }
+        }
     } finally { $zip.Dispose() }
 }
 
@@ -1417,6 +1509,11 @@ function Restore-Backup {
         $before = Join-Path $script:BackupsDir "Before restore $((Get-Date).ToString('yyyy-MM-dd HHmmss')).zip"
         New-BackupZip $before
         [IO.File]::WriteAllText($script:PeoplePath, $json, (New-Object Text.UTF8Encoding $false))
+        foreach ($en in @($zip.Entries | Where-Object { $_.FullName -match '^Pictures/[\w.-]+\.png$' })) {
+            if (-not (Test-Path -LiteralPath $script:PicturesDir)) { New-Item -ItemType Directory -Path $script:PicturesDir -Force | Out-Null }
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($en, (Get-PicturePath $en.Name), $true)
+            $script:PictureCache.Remove($en.Name)
+        }
     } finally { if ($zip) { $zip.Dispose() } }
     Read-People; Show-People
     Set-Status "Restored $($script:People.Count) people. What you had before is in $before." 'Good'
@@ -1435,9 +1532,11 @@ $mainXaml = @'
 STYLES
     <DataTemplate x:Key="RowTemplate">
       <DockPanel>
-        <Border DockPanel.Dock="Left" Width="40" Height="40" CornerRadius="20" Background="{Band}" Margin="0,0,14,0">
+        <Grid DockPanel.Dock="Left" Width="40" Height="40" Margin="0,0,14,0">
+          <Ellipse Fill="{Band}"/>
           <TextBlock Text="{Binding Initials}" FontSize="14" FontWeight="SemiBold" Foreground="{Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-        </Border>
+          <Ellipse Fill="{Binding Picture}"/>
+        </Grid>
         <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,6,0" MinWidth="190">
           <TextBlock Text="{Binding WhenText}" HorizontalAlignment="Right" FontSize="13" TextTrimming="CharacterEllipsis"/>
           <TextBlock Text="{Binding DueText}" Foreground="{Binding DueBrush}" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0"/>
@@ -1573,9 +1672,11 @@ STYLES
           <ScrollViewer x:Name="DetailPanel" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
             <StackPanel Margin="0,0,10,0">
               <DockPanel>
-                <Border DockPanel.Dock="Left" Width="50" Height="50" CornerRadius="25" Background="{Accent}" Margin="0,0,12,0">
-                  <TextBlock x:Name="DtInitials" FontSize="18" FontWeight="SemiBold" Foreground="{AccentInk}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
+                <Grid DockPanel.Dock="Left" Width="56" Height="56" Margin="0,0,12,0">
+                  <Ellipse Fill="{Accent}"/>
+                  <TextBlock x:Name="DtInitials" FontSize="19" FontWeight="SemiBold" Foreground="{AccentInk}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  <Ellipse x:Name="DtPicture"/>
+                </Grid>
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock x:Name="DtName" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap"/>
                   <TextBlock x:Name="DtGroup" Foreground="{Soft}" FontSize="12"/>
@@ -1652,7 +1753,7 @@ function New-Row($Person) {
     elseif ((Test-ChristmasOn) -and $Person.PresentsFor -ne 'Both') { [void]$info.Add("$($Person.PresentsFor.ToLowerInvariant()) present only") }
     if ($Person.Ideas.Count) { [void]$info.Add("$($Person.Ideas.Count) idea$(if ($Person.Ideas.Count -ne 1) { 's' })") }
     $row = [pscustomobject]@{
-        Person = $Person; Name = $Person.Name; Initials = Get-Initials $Person.Name; Info = ($info -join '  ·  ')
+        Person = $Person; Name = $Person.Name; Initials = Get-Initials $Person.Name; Picture = Get-PictureBrush $Person.Picture; Info = ($info -join '  ·  ')
         WhenText = 'No birthday yet'; DueText = ''; DueBrush = Get-Brush 'Soft'; Sort = [datetime]::MaxValue; Soon = $false
         MonthSort = if ($Person.Month) { $Person.Month * 100 + $Person.Day } else { 9999 }
     }
@@ -1809,6 +1910,7 @@ function Show-Detail {
     $ui.TxtPick.Visibility = if ($p) { 'Collapsed' } else { 'Visible' }
     if (-not $p) { return }
     $ui.DtInitials.Text = Get-Initials $p.Name
+    $ui.DtPicture.Fill = Get-PictureBrush $p.Picture
     $ui.DtName.Text = $p.Name
     $ui.DtGroup.Text = (@($p.Group, $(if ($p.CardOnly) { 'Just a card' } elseif ((Test-ChristmasOn) -and $p.PresentsFor -ne 'Both') { "$($p.PresentsFor) present only" })) | Where-Object { $_ }) -join '  ·  '
     # When
@@ -1906,7 +2008,7 @@ function Remove-Person {
     $p = Get-SelectedPerson; if (-not $p) { return }
     if (-not (Show-AppMessage "Take $($p.Name) off the list, with their ideas and presents? (A backup can bring them back.)" 'Remove' 'Remove' 'Cancel')) { return }
     [void]$script:People.Remove($p)
-    Save-People; Show-People
+    Save-People; Remove-PictureFile $p.Picture; Show-People
     Set-Status "Removed $($p.Name)."
 }
 function Add-Idea { $p = Get-SelectedPerson; if ($p -and (Show-EditIdea $p)) { Save-AndShow $p "Idea added for $($p.Name)." } }
@@ -1990,7 +2092,7 @@ try {
     $ui = @{}
     foreach ($n in 'ImgLogo', 'TxtSummary', 'BtnSpending', 'BtnExport', 'BtnBackup', 'BtnAdd', 'BtnSettings', 'BtnHelp', 'BtnAbout', 'TxtStatus', 'DuePanel', 'TxtDue', 'LstTabs', 'CmbGroup',
                    'BtnClearFind', 'TxtFind', 'TxtFindHint', 'EmptyPanel', 'TxtEmpty', 'EmptyButtons', 'BtnEmptyAdd', 'LstPeople', 'TxtPick', 'DetailPanel',
-                   'DtInitials', 'DtName', 'DtGroup', 'DtWhen', 'DtDue', 'DtFacts', 'BtnEdit', 'BtnRemove',
+                   'DtInitials', 'DtPicture', 'DtName', 'DtGroup', 'DtWhen', 'DtDue', 'DtFacts', 'BtnEdit', 'BtnRemove',
                    'IdeasHead', 'IdeasEmpty', 'LstIdeas', 'BtnAddIdea', 'BtnEditIdea', 'BtnRemoveIdea', 'BtnGotIdea', 'BtnOpenIdea',
                    'PresentsEmpty', 'LstPresents', 'SpendBox', 'TxtSpend', 'BtnAddPresent', 'BtnEditPresent', 'BtnRemovePresent', 'BtnThanked') { $ui[$n] = $window.FindName($n) }
     $script:UI = $ui

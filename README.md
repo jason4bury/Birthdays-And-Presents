@@ -12,6 +12,7 @@ Birthday countdowns, present ideas and what you gave in past years.
 
 Birthdays and Presents is a PowerShell/WPF tool that remembers everyone's birthday, counts down the days and keeps your present ideas and past presents in one place, so you're never caught out and never give the same thing twice.
 
+- **Pictures or initials**: each person shows their initials in a circle, or a photo (or any picture) you choose for them, cut to a square from the middle.
 - **Birthday countdowns**: everyone's next birthday, how many days to go and how old they'll be (when you know the year they were born). A 29 February birthday falls on 28 February in other years.
 - **Warnings in the app**: a banner lists the birthdays inside their warning time (14 days to start with) and says when there's no present yet, plus Christmas (30 days before) and any thank-yous still to send.
 - **Present ideas**: jot down an idea for anyone at any time, with a rough price, where to get it (a shop or a web link) and whether it's for the birthday or Christmas. **Got it** turns an idea into a present.
@@ -63,6 +64,7 @@ Double-click **Build.cmd** in the repo folder. It reads `build.json`, checks eve
 
 - `people.json`: the people, their ideas and their presents.
 - `settings.json`: the warnings, Christmas on or off, the look and where the window was.
+- `Pictures\`: the pictures you chose for people, as small squares.
 - `Backups\`: what you had before a backup was put back.
 - `Birthdays and Presents.log`: anything that went wrong.
 
