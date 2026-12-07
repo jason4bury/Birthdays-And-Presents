@@ -1,0 +1,21 @@
+{
+  "AppName": "Birthdays and Presents",
+  "EntryScript": "src\\Birthdays-And-Presents.ps1",
+  "Icon": "assets\\Birthdays-And-Presents.ico",
+  "Side": "Home",
+  "Description": "PowerShell/WPF tool for birthday countdowns, present ideas and a record of past presents",
+  "RequireAdmin": false,
+  "Release": {
+    "Files": {
+      "Birthdays-And-Presents.ps1": "src\\Birthdays-And-Presents.ps1",
+      "New-BirthdaysAndPresentsShortcut.ps1": "src\\New-BirthdaysAndPresentsShortcut.ps1",
+      "Birthdays and Presents.cmd": "release\\Birthdays and Presents.cmd",
+      "assets\\Birthdays-And-Presents.ico": "assets\\Birthdays-And-Presents.ico",
+      "assets\\Birthdays-And-Presents.png": "assets\\Birthdays-And-Presents.png",
+      "README.md": "README.md",
+      "CHANGELOG.md": "CHANGELOG.md",
+      "LICENSE": "LICENSE"
+    },
+    "Shortcut": "New-BirthdaysAndPresentsShortcut.ps1"
+  }
+}

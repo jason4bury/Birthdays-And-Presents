@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with versions numbered
+`<major>.<minor>` and a two-digit minor (v1.00, v1.01 ... v1.10) to match the release folder names.
+
+## [Unreleased]
+
+## [1.00] - 2026-12-07
+First release.
+
+### Added
+- A list of people with their birthdays (and the year they were born, for their age), a group, likes and sizes, notes and a usual spend on a present.
+- Countdowns: Coming up, Everyone, By month and Christmas tabs with counts; find with Clear; group filter.
+- Warnings in the app: a banner for birthdays inside their warning time with no present yet, Christmas, and thank-yous still to send.
+- Present ideas (price, where to get it, which occasion) with Got it, and presents given and got year by year, with a thank-you tick.
+- This year's spend per person against their usual spend, and a Spending window for any year.
+- Export the people or the presents as Excel-safe CSV, and the birthdays as a calendar file (.ics) that repeats every year.
+- Backup and restore (one zip), Settings (warning days, Christmas, look), Help and About.
