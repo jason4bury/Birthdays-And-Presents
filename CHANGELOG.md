@@ -13,7 +13,7 @@ First release.
 - A list of people with their birthdays (and the year they were born, for their age), a group, presents for (birthday, Christmas or both), likes and sizes, notes and a usual spend on a present.
 - Get a card and Just a card, with a no card yet warning and a Card got button for each birthday and Christmas.
 - A picture for each person (any photo, cut to a square and kept small), with their initials shown until one is chosen.
-- Countdowns: Coming up, Everyone, By month and Christmas tabs with counts; find with Clear; group filter.
+- Countdowns: Coming up, Everyone, By month and Christmas tabs with counts; each row shows Christmas too (got, or no present or card yet); find with Clear; group filter.
 - Warnings in the app: a banner for birthdays inside their warning time with no present yet, Christmas, and thank-yous still to send.
 - Present ideas (price, where to get it, which occasion) with Got it, and presents given and got year by year, with a thank-you tick.
 - This year's spend per person against their usual spend, and a Spending window for any year.

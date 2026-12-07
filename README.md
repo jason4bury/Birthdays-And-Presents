@@ -19,7 +19,7 @@ Birthdays and Presents is a PowerShell/WPF tool that remembers everyone's birthd
 - **Present ideas**: jot down an idea for anyone at any time, with a rough price, where to get it (a shop or a web link) and whether it's for the birthday or Christmas. **Got it** turns an idea into a present.
 - **Presents year by year**: what you gave each person (and what they gave you, with a thank-you tick), for which occasion and year, what it cost and where it came from.
 - **Spending**: this year's spend for each person against their usual spend, and a Spending window with everyone's totals for any year.
-- **Christmas list**: a Christmas tab with everyone you buy for, what you've got them so far and their ideas.
+- **Christmas list**: every row says how Christmas is going for that person, and a Christmas tab with everyone you buy for, what you've got them so far and their ideas.
 - **Tabs, find and groups**: Coming up, Everyone, By month and Christmas; find (with Clear) looks in names, likes, notes, ideas and presents; groups such as Family, Friends and Work.
 - **Export**: the people or every present as a spreadsheet (CSV, Excel-safe), and a calendar file (.ics) of everyone's birthdays repeating every year for Outlook, Google Calendar or a phone.
 - **Backups**: everything in one zip, and Restore puts one back (keeping a copy of what you had).

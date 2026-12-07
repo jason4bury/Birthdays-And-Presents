@@ -1557,6 +1557,7 @@ STYLES
         <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,6,0" MinWidth="190">
           <TextBlock Text="{Binding WhenText}" HorizontalAlignment="Right" FontSize="13" TextTrimming="CharacterEllipsis"/>
           <TextBlock Text="{Binding DueText}" Foreground="{Binding DueBrush}" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0"/>
+          <TextBlock Text="{Binding XmasText}" Foreground="{Binding XmasBrush}" Visibility="{Binding XmasShow}" HorizontalAlignment="Right" FontSize="12" Margin="0,2,0,0"/>
         </StackPanel>
         <StackPanel VerticalAlignment="Center">
           <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
@@ -1774,6 +1775,7 @@ function New-Row($Person) {
         Person = $Person; Name = $Person.Name; Initials = Get-Initials $Person.Name; Picture = Get-PictureBrush $Person.Picture; Info = ($info -join '  ·  ')
         WhenText = 'No birthday yet'; DueText = ''; DueBrush = Get-Brush 'Soft'; Sort = [datetime]::MaxValue; Soon = $false
         MonthSort = if ($Person.Month) { $Person.Month * 100 + $Person.Day } else { 9999 }
+        XmasText = ''; XmasBrush = Get-Brush 'Soft'; XmasShow = 'Collapsed'
     }
     if ($next) {
         $d = Get-DueInfo $next
@@ -1782,6 +1784,19 @@ function New-Row($Person) {
         $row.Soon = $d.Days -le [Math]::Max(60, (Get-WarnDays $next))
         $still = Get-StillToGet $next
         if ($d.Due -and $still) { $row.DueText += "  ·  no $still yet" }
+    }
+    # Christmas as a line of its own (the Christmas tab shows it already).
+    $xmas = if ($script:Tab -ne 'Christmas') { @(Get-PersonEvent $Person | Where-Object Kind -eq 'Christmas')[0] }
+    if ($xmas) {
+        $still = Get-StillToGet $xmas
+        $row.XmasShow = 'Visible'
+        if ($still) {
+            $row.XmasText = "Christmas  ·  no $still yet"
+            $row.XmasBrush = Get-Brush $(if ((Get-DueInfo $xmas).Due) { 'Warn' } else { 'Soft' })
+        } else {
+            $row.XmasText = "Christmas  ·  $(if ($Person.CardOnly) { 'card' } elseif (Test-WantsCard $Person) { 'present and card' } else { 'present' }) got"
+            $row.XmasBrush = Get-Brush 'Good'
+        }
     }
     switch ($script:Tab) {
         'Months' {
