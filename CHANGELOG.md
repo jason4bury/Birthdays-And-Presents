@@ -12,7 +12,7 @@ First release.
 ### Added
 - A list of people with their birthdays (and the year they were born, for their age), a group, presents for (birthday, Christmas or both), likes and sizes, notes and a usual spend on a present.
 - A Birthday soon / Christmas soon badge on a row when it's inside the warning time (two weeks to start with).
-- Get a card and Just a card, with a no card yet warning and a Card got button for each birthday and Christmas.
+- Cards for (Birthday, Christmas, Both or None) and Just a card, with a no card yet warning and a Card got button for each birthday and Christmas.
 - A picture for each person (any photo, cut to a square and kept small), with their initials shown until one is chosen.
 - Countdowns: Coming up, Everyone, By month and Christmas tabs with counts; each row shows Christmas too (got, or no present or card yet); find with Clear; group filter.
 - Warnings in the app: a banner for birthdays inside their warning time with no present yet, Christmas, and thank-yous still to send.

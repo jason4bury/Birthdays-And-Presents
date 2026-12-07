@@ -613,7 +613,7 @@ WHAT IT DOES
 Birthdays and Presents keeps everyone's birthday in one place, counts down the days and warns you in time to get a present. Each person has a list of present ideas, so a good idea in June isn't forgotten by December, and a record of what you gave them (and what they gave you) year by year, so you never give the same thing twice.
 
 ADDING PEOPLE
-Add person (or Ctrl+N) opens a form: the name, a group (such as Family, Friends or Work; the arrow lists the ones you've used), the birthday's day and month and, if you know it, the year they were born, so the app can say how old they'll be. A birthday on 29 February is kept on 28 February in the years that don't have one. Presents for says whether you buy them a present for their birthday, at Christmas or both; tick Get a card if you send them one too, or Just a card for people who only get a card. The warnings then say when there's no card yet, until you press Card got in their details (it's for their next birthday or Christmas, and starts again the year after). Choose picture... puts a photo (or any picture) in their circle, cut to a square from the middle; until you do, and after Clear picture, the circle shows their initials. The usual spend is what you'd normally spend on a present for them; presents that cost more are shown in orange.
+Add person (or Ctrl+N) opens a form: the name, a group (such as Family, Friends or Work; the arrow lists the ones you've used), the birthday's day and month and, if you know it, the year they were born, so the app can say how old they'll be. A birthday on 29 February is kept on 28 February in the years that don't have one. Presents for says whether you buy them a present for their birthday, at Christmas or both; Cards for says whether you send them a card for their birthday, at Christmas, both or none; tick Just a card for people who only get a card. The warnings then say when there's no card yet, until you press Card got in their details (it's for their next birthday or Christmas, and starts again the year after). Choose picture... puts a photo (or any picture) in their circle, cut to a square from the middle; until you do, and after Clear picture, the circle shows their initials. The usual spend is what you'd normally spend on a present for them; presents that cost more are shown in orange.
 Likes and sizes is for anything that helps choose: clothes and shoe sizes, favourite authors or colours, things they've said they'd like.
 
 THE LIST
@@ -726,7 +726,8 @@ function ConvertTo-Person($o) {
         Name = [string]$o.Name; Group = [string]$o.Group
         Day = Get-Int $o.Day; Month = Get-Int $o.Month; Year = Get-Int $o.Year
         PresentsFor = if ($o.PresentsFor -in 'Both', 'Birthday', 'Christmas') { [string]$o.PresentsFor } elseif ($null -ne $o.Christmas -and -not [bool]$o.Christmas) { 'Birthday' } else { 'Both' }
-        CardOnly = [bool]$o.CardOnly; GetCard = [bool]$o.GetCard
+        CardOnly = [bool]$o.CardOnly
+        CardsFor = if ($o.CardsFor -in 'None', 'Birthday', 'Christmas', 'Both') { [string]$o.CardsFor } else { '' }   # older lists: filled in below from Presents for
         CardsGot = $null
         Picture = if ("$($o.Picture)" -match '^[\w.-]+\.png$') { [string]$o.Picture } else { '' }
         Budget = if ("$($o.Budget)" -ne '') { [double]$o.Budget } else { '' }
@@ -734,6 +735,7 @@ function ConvertTo-Person($o) {
         Added = if ($o.Added) { [string]$o.Added } else { (Get-Today).ToString('yyyy-MM-dd') }
         Ideas = $null; Presents = $null
     }
+    if (-not $p.CardsFor) { $p.CardsFor = if ([bool]$o.GetCard -or [bool]$o.CardOnly) { $p.PresentsFor } else { 'None' } }
     $p.CardsGot = New-List @(foreach ($c in @($o.CardsGot)) { if ("$c" -match '^(Birthday|Christmas) \d{4}$') { [string]$c } })
     $p.Ideas = New-List @(foreach ($i in @($o.Ideas)) { if ($i -and $i.What) {
                 [pscustomobject][ordered]@{ Id = if ($i.Id) { [string]$i.Id } else { New-Id }; What = [string]$i.What
@@ -775,7 +777,7 @@ function Get-PersonEvent($Person, [switch]$NoChristmas) {
         $n = if ($Person.Year) { $d.Year - $Person.Year } else { 0 }
         [void]$list.Add([pscustomobject]@{ Person = $Person; When = $d; Kind = 'Birthday'; Occasion = 'Birthday'; Label = 'Birthday'; Count = $n })
     }
-    if (-not $NoChristmas -and (Test-ChristmasOn) -and (Test-ChristmasPresent $Person)) {
+    if (-not $NoChristmas -and (Test-ChristmasOn) -and ((Test-ChristmasPresent $Person) -or (Test-CardFor $Person 'Christmas'))) {
         [void]$list.Add([pscustomobject]@{ Person = $Person; When = (Get-NextOn 25 12); Kind = 'Christmas'; Occasion = 'Christmas'; Label = 'Christmas'; Count = 0 })
     }
     return @($list | Sort-Object When)
@@ -808,15 +810,21 @@ function Test-NeedsPresent($Ev) {
     <# A card-only person never needs one; anyone else does until a present is down for that occasion and year. #>
     if ($Ev.Person.CardOnly) { return $false }
     if ($Ev.Kind -eq 'Birthday' -and -not (Test-BirthdayPresent $Ev.Person)) { return $false }
+    if ($Ev.Kind -eq 'Christmas' -and -not (Test-ChristmasPresent $Ev.Person)) { return $false }
     return -not @(Get-PresentFor $Ev.Person $Ev.Occasion $Ev.When.Year).Count
 }
 
-function Test-WantsCard($Person) { return ($Person.GetCard -or $Person.CardOnly) }
+function Test-WantsCard($Person) { return ($Person.CardsFor -ne 'None' -or $Person.CardOnly) }
+function Test-CardFor($Person, [string]$Kind) {
+    <# Whether you get them a card for this occasion (Just a card with no choice made follows Presents for). #>
+    $for = if ($Person.CardsFor -eq 'None' -and $Person.CardOnly) { $Person.PresentsFor } else { $Person.CardsFor }
+    return ($for -eq 'Both' -or $for -eq $Kind)
+}
 function Get-CardKey($Ev) { return "$($Ev.Occasion) $($Ev.When.Year)" }
 function Test-CardGot($Ev) { return ($Ev.Person.CardsGot -contains (Get-CardKey $Ev)) }
 function Test-NeedsCard($Ev) {
     <# Someone you get a card for needs one until Card got is pressed for that occasion and year. #>
-    return ((Test-WantsCard $Ev.Person) -and -not (Test-CardGot $Ev))
+    return ((Test-CardFor $Ev.Person $Ev.Kind) -and -not (Test-CardGot $Ev))
 }
 function Get-StillToGet($Ev) {
     <# 'present', 'card', 'present or card' or '' : what's still to get for an occasion. #>
@@ -1008,8 +1016,14 @@ STYLES
             <RadioButton x:Name="EdForChristmas" Content="Christmas" GroupName="For" Margin="0,2,0,0"/>
           </StackPanel>
         </StackPanel>
-        <CheckBox x:Name="EdGetCard" Content="Get a card" Margin="0,8,0,0" ToolTip="Warns you until you press Card got, as well as about the present"/>
-        <CheckBox x:Name="EdCardOnly" Content="Just a card (no present)" ToolTip="Warns about the card only, not a present"/>
+        <TextBlock Text="Cards for" Style="{StaticResource Label}"/>
+        <StackPanel Orientation="Horizontal" ToolTip="Warns you until you press Card got for that birthday or Christmas">
+          <RadioButton x:Name="EdCardBoth" Content="Both" GroupName="Card" Margin="0,2,16,0"/>
+          <RadioButton x:Name="EdCardBirthday" Content="Birthday" GroupName="Card" Margin="0,2,16,0"/>
+          <RadioButton x:Name="EdCardChristmas" Content="Christmas" GroupName="Card" Margin="0,2,16,0"/>
+          <RadioButton x:Name="EdCardNone" Content="None" GroupName="Card" Margin="0,2,0,0"/>
+        </StackPanel>
+        <CheckBox x:Name="EdCardOnly" Content="Just a card (no present)" Margin="0,8,0,0" ToolTip="Warns about the card only, not a present"/>
       </StackPanel>
       <StackPanel Grid.Column="2">
         <TextBlock Text="Usual spend on a present" Style="{StaticResource Label}"/>
@@ -1038,14 +1052,21 @@ function Show-EditPerson {
     $w = New-XamlWindow $script:PersonXaml $script:Window
     $w.Title = if ($Person) { "Change: $($Person.Name)" } else { 'Add a person' }
     $f = @{}
-    foreach ($n in 'EdName', 'BtnGroup', 'EdGroup', 'EdDay', 'EdMonth', 'EdYear', 'EdForRow', 'EdForBoth', 'EdForBirthday', 'EdForChristmas', 'EdCardOnly', 'EdGetCard', 'EdBudget', 'EdLikes', 'EdNotes', 'EdMessage', 'BtnSave', 'BtnCancel', 'EdInitials', 'EdPicture', 'BtnPicture', 'BtnNoPicture') { $f[$n] = $w.FindName($n) }
+    foreach ($n in 'EdName', 'BtnGroup', 'EdGroup', 'EdDay', 'EdMonth', 'EdYear', 'EdForRow', 'EdForBoth', 'EdForBirthday', 'EdForChristmas', 'EdCardOnly', 'EdCardNone', 'EdCardBoth', 'EdCardBirthday', 'EdCardChristmas', 'EdBudget', 'EdLikes', 'EdNotes', 'EdMessage', 'BtnSave', 'BtnCancel', 'EdInitials', 'EdPicture', 'BtnPicture', 'BtnNoPicture') { $f[$n] = $w.FindName($n) }
     $src = if ($Person) { $Person } else { ConvertTo-Person ([pscustomobject]@{ Name = '' }) }
     $f.EdName.Text = $src.Name; $f.EdGroup.Text = $src.Group
     Set-DayMonthBox $f.EdDay $f.EdMonth $src.Day $src.Month
     $f.EdYear.Text = if ($src.Year) { "$($src.Year)" } else { '' }
     switch ($src.PresentsFor) { 'Birthday' { $f.EdForBirthday.IsChecked = $true } 'Christmas' { $f.EdForChristmas.IsChecked = $true } default { $f.EdForBoth.IsChecked = $true } }
-    $f.EdCardOnly.IsChecked = $src.CardOnly; $f.EdGetCard.IsChecked = (Test-WantsCard $src)
-    $cardOnly = { if ($f.EdCardOnly.IsChecked) { $f.EdGetCard.IsChecked = $true; $f.EdGetCard.IsEnabled = $false } else { $f.EdGetCard.IsEnabled = $true } }
+    $f.EdCardOnly.IsChecked = $src.CardOnly
+    $cf = if ($src.CardsFor -eq 'None' -and $src.CardOnly) { $src.PresentsFor } else { $src.CardsFor }
+    $f["EdCard$cf"].IsChecked = $true
+    if (-not (Test-ChristmasOn)) { $f.EdCardBoth.Visibility = 'Collapsed'; $f.EdCardChristmas.Visibility = 'Collapsed'; if ($cf -ne 'None') { $f.EdCardBirthday.IsChecked = $true } }
+    $cardOnly = {
+        # Just a card means some card: None isn't a choice then.
+        if ($f.EdCardOnly.IsChecked) { if ($f.EdCardNone.IsChecked) { if (-not (Test-ChristmasOn) -or $f.EdForBirthday.IsChecked) { $f.EdCardBirthday.IsChecked = $true } elseif ($f.EdForChristmas.IsChecked) { $f.EdCardChristmas.IsChecked = $true } else { $f.EdCardBoth.IsChecked = $true } }; $f.EdCardNone.IsEnabled = $false }
+        else { $f.EdCardNone.IsEnabled = $true }
+    }
     & $cardOnly
     $f.EdCardOnly.Add_Click({ & $cardOnly })
     $f.EdForRow.Visibility = if (Test-ChristmasOn) { 'Visible' } else { 'Collapsed' }
@@ -1091,7 +1112,10 @@ function Show-EditPerson {
             if ($t.Picture -and $t.Picture -ne $state.Picture) { Remove-PictureFile $t.Picture }
             $t.Picture = $state.Picture
             $t.Name = $name; $t.Group = $f.EdGroup.Text.Trim(); $t.Day = $day; $t.Month = $month; $t.Year = $yr.Year
-            $t.PresentsFor = if ($f.EdForBirthday.IsChecked) { 'Birthday' } elseif ($f.EdForChristmas.IsChecked) { 'Christmas' } else { 'Both' }; $t.CardOnly = [bool]$f.EdCardOnly.IsChecked; $t.GetCard = [bool]$f.EdGetCard.IsChecked
+            $t.PresentsFor = if ($f.EdForBirthday.IsChecked) { 'Birthday' } elseif ($f.EdForChristmas.IsChecked) { 'Christmas' } else { 'Both' }; $t.CardOnly = [bool]$f.EdCardOnly.IsChecked
+            $was = $t.CardsFor
+            $t.CardsFor = @('None', 'Both', 'Birthday', 'Christmas' | Where-Object { $f["EdCard$_"].IsChecked })[0]; if (-not $t.CardsFor) { $t.CardsFor = 'None' }
+            if (-not (Test-ChristmasOn) -and $t.CardsFor -eq 'Birthday' -and $was -in 'Both', 'Christmas') { $t.CardsFor = $was }   # keep their Christmas card for when it's back on
             $t.Budget = $budget; $t.Likes = $f.EdLikes.Text.Trim(); $t.Notes = $f.EdNotes.Text.Trim()
             $state.Saved = $t
             $w.Close()
@@ -1432,7 +1456,7 @@ function Export-PeopleCsv {
         $b = @(Get-PersonEvent $p -NoChristmas | Where-Object { $_.Kind -eq 'Birthday' })[0]
         [ordered]@{ Name = $p.Name; Group = $p.Group; Birthday = (Format-DayMonth $p.Day $p.Month); Born = $(if ($p.Year) { "$($p.Year)" } else { '' })
             Next = $(if ($b) { $b.When.ToString('dd/MM/yyyy') } else { '' }); Age = $(if ($b -and $b.Count) { "$($b.Count)" } else { '' })
-            For = $(if ($p.PresentsFor -eq 'Both') { 'Birthday and Christmas' } else { $p.PresentsFor }); Card = $(if ($p.CardOnly) { 'Just a card' } elseif ($p.GetCard) { 'Yes' } else { 'No' })
+            For = $(if ($p.PresentsFor -eq 'Both') { 'Birthday and Christmas' } else { $p.PresentsFor }); Card = $(switch ($p.CardsFor) { 'Both' { 'Birthday and Christmas' } 'None' { $(if ($p.CardOnly) { 'Birthday and Christmas' } else { 'No' }) } default { $p.CardsFor } }) + $(if ($p.CardOnly) { ' (just a card)' } else { '' })
             Budget = $(if ("$($p.Budget)" -ne '') { ([double]$p.Budget).ToString('0.00', $script:Inv) } else { '' })
             Ideas = (@($p.Ideas | ForEach-Object { $_.What }) -join '; '); Likes = $p.Likes; Notes = $p.Notes }
     }
@@ -1809,7 +1833,7 @@ function New-Row($Person) {
             $row.XmasText = "Christmas  ·  no $still yet"
             $row.XmasBrush = Get-Brush $(if ((Get-DueInfo $xmas).Due) { 'Warn' } else { 'Soft' })
         } else {
-            $row.XmasText = "Christmas  ·  $(if ($Person.CardOnly) { 'card' } elseif (Test-WantsCard $Person) { 'present and card' } else { 'present' }) got"
+            $row.XmasText = "Christmas  ·  $(if ($Person.CardOnly) { 'card' } elseif (Test-CardFor $Person 'Christmas') { $(if (Test-ChristmasPresent $Person) { 'present and card' } else { 'card' }) } else { 'present' }) got"
             $row.XmasBrush = Get-Brush 'Good'
         }
     }
@@ -1877,7 +1901,7 @@ function Get-DueLine {
             $when = if ($d.Days -eq 0) { 'Christmas Day is today' } else { "Christmas is in $($d.Days) day$(if ($d.Days -ne 1) { 's' })" }
             [void]$lines.Add("$when. Presents got for $got of $($list.Count) $(if ($list.Count -eq 1) { 'person' } else { 'people' }).")
         }
-        $cards = @(foreach ($p in $all) { if (Test-WantsCard $p) { @(Get-PersonEvent $p | Where-Object Kind -eq 'Christmas')[0] } }) | Where-Object { $_ }
+        $cards = @(foreach ($p in $all) { if (Test-CardFor $p 'Christmas') { @(Get-PersonEvent $p | Where-Object Kind -eq 'Christmas')[0] } }) | Where-Object { $_ }
         if ($d.Due -and @($cards).Count) {
             $cgot = @($cards | Where-Object { Test-CardGot $_ }).Count
             if ($cgot -lt @($cards).Count) { [void]$lines.Add("Christmas cards got for $cgot of $(@($cards).Count).") }
@@ -1979,8 +2003,8 @@ function Show-Detail {
         $still = Get-StillToGet $first
         if ($d.Due -and $still) { $t += ", no $still yet" }
         if (-not (Test-NeedsPresent $first) -and -not $p.CardOnly) { $t += ', present got' }
-        if ((Test-WantsCard $p) -and (Test-CardGot $first)) { $t += ', card got' }
-        $script:CardEvent = $first
+        if ((Test-CardFor $p $first.Kind) -and (Test-CardGot $first)) { $t += ', card got' }
+        $script:CardEvent = @($ev | Where-Object { Test-CardFor $p $_.Kind })[0]   # the soonest occasion they get a card for
         $ui.DtDue.Text = $t
         $ui.DtDue.Foreground = Get-Brush $d.Tone
     } else {
@@ -1989,7 +2013,7 @@ function Show-Detail {
         $ui.DtDue.Text = 'Change... adds the day and month of their birthday, so it can count down.'
         $ui.DtDue.Foreground = Get-Brush 'Soft'
     }
-    $ui.BtnCard.Visibility = if ((Test-WantsCard $p) -and $script:CardEvent) { 'Visible' } else { 'Collapsed' }
+    $ui.BtnCard.Visibility = if ($script:CardEvent) { 'Visible' } else { 'Collapsed' }
     if ($script:CardEvent) { $ui.BtnCard.Content = if (Test-CardGot $script:CardEvent) { "Card not got yet ($($script:CardEvent.Kind.ToLowerInvariant()))" } else { "Card got ($($script:CardEvent.Kind.ToLowerInvariant()))" } }
     # Facts
     $facts = @(
