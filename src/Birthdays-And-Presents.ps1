@@ -32,7 +32,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Birthdays and Presents v<version>".
 $script:AppName     = 'Birthdays and Presents'
-$script:AppVersion  = '1.00'
+$script:AppVersion  = '1.01'
 $script:Description = 'PowerShell/WPF tool for birthday countdowns, present ideas and a record of past presents'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Birthdays-And-Presents'
@@ -613,7 +613,8 @@ WHAT IT DOES
 Birthdays and Presents keeps everyone's birthday in one place, counts down the days and warns you in time to get a present. Each person has a list of present ideas, so a good idea in June isn't forgotten by December, and a record of what you gave them (and what they gave you) year by year, so you never give the same thing twice.
 
 ADDING PEOPLE
-Add person (or Ctrl+N) opens a form: the name, a group (such as Family, Friends or Work; the arrow lists the ones you've used), the birthday's day and month and, if you know it, the year they were born, so the app can say how old they'll be. A birthday on 29 February is kept on 28 February in the years that don't have one. Presents for says whether you buy them a present for their birthday, at Christmas or both; Cards for says whether you send them a card for their birthday, at Christmas, both or none; tick Just a card for people who only get a card. The warnings then say when there's no card yet, until you press Card got in their details (it's for their next birthday or Christmas, and starts again the year after). Choose picture... puts a photo (or any picture) in their circle, cut to a square from the middle; until you do, and after Clear picture, the circle shows their initials. The usual spend is what you'd normally spend on a present for them; presents that cost more are shown in orange.
+Add person (or Ctrl+N) opens a form: the name, a group (such as Family, Friends or Work; the arrow lists the ones you've used), the birthday's day and month and, if you know it, the year they were born, so the app can say how old they'll be. A birthday on 29 February is kept on 28 February in the years that don't have one. Presents for says whether you buy them a present for their birthday, at Christmas or both; Cards for says whether you send them a card for their birthday, at Christmas, both or none; tick Just a card (no present) for people who only get a card: they're warned about the card only, not a present. The warnings then say when there's no card yet, until you press Card got in their details (it's for their next birthday or Christmas, and starts again the year after). Choose picture... puts a photo (or any picture) in their circle, cut to a square from the middle; until you do, and after Clear picture, the circle shows their initials. The usual spend is what you'd normally spend on a present for them; presents that cost more are shown in orange.
+When the list is empty, the Add a person button in the middle does the same as Add person.
 Likes and sizes is for anything that helps choose: clothes and shoe sizes, favourite authors or colours, things they've said they'd like.
 
 THE LIST
@@ -631,7 +632,7 @@ EXPORT, CALENDAR AND BACKUPS
 Export... saves the people and their birthdays, or every present, as a spreadsheet (CSV, opens in Excel). It can also save a calendar file (.ics) with everyone's birthdays repeating every year, to add to Outlook, Google Calendar or a phone. Backup... saves everything as one zip file, and Restore a backup puts one back (what you had is saved first in the Backups folder, just in case).
 
 SETTINGS
-Settings has how many days before a birthday to warn you, whether Christmas is on the list and how early to warn about it, and the look (Light, Dark or the same as Windows; the look is used from the next start). Settings stays open after Save, so you can change something else; Close shuts it.
+Settings has how many days before a birthday to warn you, Christmas presents on the list (untick it if you don't buy Christmas presents: the Christmas tab and its warnings go) and how early to warn about Christmas, and the look (Light, Dark or the same as Windows; the look is used from the next start). Settings stays open after Save, so you can change something else; Close shuts it.
 
 WHERE YOUR LIST IS KEPT
 Everything is kept on this PC in %APPDATA%\Birthdays and Presents: people.json, settings.json and the Backups folder. About shows the full path. Nothing is sent anywhere.
